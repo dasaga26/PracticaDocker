@@ -1,0 +1,49 @@
+services:
+
+  mysql_contenidor:
+    image: mysql:8.0
+    container_name: mysql_contenidor
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: elementos
+      MYSQL_USER: usuario_db
+      MYSQL_PASSWORD: password_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    ports:
+      - "3306:3306"
+
+  backend_contenidor:
+    build: ./backend
+    container_name: backend_contenidor
+    depends_on:
+      - mysql_contenidor
+    command: ["/wait-for-it.sh", "mysql_contenidor:3306", "--", "php", "-S", "0.0.0.0:8000"]
+    volumes:
+      - ./backend:/var/www/html
+    ports:
+      - "8000:8000"
+
+  frontend_contenidor:
+    build: ./frontend
+    container_name: frontend_contenidor
+    depends_on:
+      - backend_contenidor
+    command: ["npm", "run", "serve"]
+    ports:
+      - "8080:8080"
+
+  adminMySQL_contenidor:
+    image: phpmyadmin/phpmyadmin
+    container_name: adminMySQL_contenidor
+    depends_on:
+      - mysql_contenidor
+    environment:
+      PMA_HOST: mysql_contenidor
+    ports:
+      - "8081:80"
+
+volumes:
+  mysql_data:
